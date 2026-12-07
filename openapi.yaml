@@ -2,13 +2,37 @@ openapi: 3.1.0
 info:
   title: Tanmia POS API
   version: 0.1.0
-  description: User registration, login, and password changes in the Tanmia POS backend revamp.
+  description: |
+    Developer reference for the Tanmia POS backend, the point-of-sale system for book fairs. This reference grows as new features are implemented.
+
+    [Edit descriptions on GitHub](https://github.com/ziadsharara/tanmia-pos-api-docs/edit/main/openapi.yaml) · [Quickstart](./quickstart/)
 servers:
   - url: http://localhost:8185/api/pos
     description: Local development
 tags:
+  - name: Health
   - name: Authentication
 paths:
+  /health.json:
+    get:
+      operationId: getDocumentationHealth
+      tags: [Health]
+      summary: Check documentation availability
+      description: Returns a static status from GitHub Pages. This check covers the documentation site.
+      security: []
+      servers:
+        - url: https://ziadsharara.github.io/tanmia-pos-api-docs
+          description: GitHub Pages
+      responses:
+        '200':
+          description: The documentation site is serving files.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: UP }
   /auth/register:
     post:
       operationId: registerUser

@@ -32,7 +32,9 @@ for (const [route, entry] of routes) {
 </script>`;
   } else {
     const markdown = await readFile(entry.filepath, 'utf8');
-    const guide = (await marked.parse(markdown)).replace(/href="\/(?!\/)([\w-]+)"/g, `href="${base}$1/"`);
+    const guide = (await marked.parse(markdown))
+      .replace(/href="\/"/g, `href="${base}"`)
+      .replace(/href="\/(?!\/)([\w-]+)"/g, `href="${base}$1/"`);
     content = `<main class="guide">${guide}</main>`;
   }
 
@@ -56,3 +58,17 @@ for (const [route, entry] of routes) {
 
 await copyFile('openapi.yaml', join(outputDir, 'openapi.yaml'));
 await copyFile('styles.css', join(outputDir, 'styles.css'));
+await writeFile(join(outputDir, 'health.json'), '{"status":"UP"}\n');
+
+const legacyReference = join(outputDir, 'api');
+await mkdir(legacyReference, { recursive: true });
+await writeFile(join(legacyReference, 'index.html'), `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tanmia POS API Reference</title>
+  <script>location.replace('../' + location.hash);</script>
+</head>
+<body><a href="../">Open the API reference</a></body>
+</html>
+`);

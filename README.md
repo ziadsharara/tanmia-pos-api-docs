@@ -1,6 +1,8 @@
 # Tanmia POS API docs
 
-Edit `openapi.yaml` for API changes and `pages/` for guides. Push or merge updates into `main` to publish the new version. The site build uses the routes in `scalar.config.json` and publishes the contents of `dist/` through GitHub Pages.
+Use [Edit descriptions on GitHub](https://github.com/ziadsharara/tanmia-pos-api-docs/edit/main/openapi.yaml) to edit `openapi.yaml` in your browser. Sign in with an account that has write access. The site title and overview use `info.title` and `info.description`. Edit `pages/` for guides. Push or merge updates into `main` to publish the new version.
+
+The root URL opens the Scalar reference. `GET /health.json` checks GitHub Pages availability. It is independent of the Spring backend and MySQL.
 
 ## Documenting business logic
 
