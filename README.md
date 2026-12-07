@@ -2,7 +2,7 @@
 
 Use [Edit descriptions on GitHub](https://github.com/ziadsharara/tanmia-pos-api-docs/edit/main/openapi.yaml) to edit `openapi.yaml` in your browser. Sign in with an account that has write access. The site title and overview use `info.title` and `info.description`. Edit `pages/` for guides. Push or merge updates into `main` to publish the new version.
 
-The root URL opens the Scalar reference. `GET /health.json` checks GitHub Pages availability. It is independent of the Spring backend and MySQL.
+The root URL opens the introduction. Each OpenAPI tag generates a separate page in the left navigation, and Models has its own page. Add tags to operations in `openapi.yaml` to organize new features. `GET /health.json` checks GitHub Pages availability independently of the Spring backend and MySQL.
 
 ## Documenting business logic
 
