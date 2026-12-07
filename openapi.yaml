@@ -39,6 +39,12 @@ paths:
       operationId: login
       tags: [Authentication]
       summary: Sign in
+      description: |
+        ### Business logic
+
+        1. Returns `400` if the username or password is missing.
+        2. Checks the credentials and returns the same `401` for an unknown username or an incorrect password.
+        3. On success, returns a signed JWT in `data.token`. Its lifetime is set by `app.jwt.expiration`.
       security: []
       requestBody:
         required: true
