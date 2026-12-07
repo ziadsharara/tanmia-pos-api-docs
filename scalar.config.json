@@ -7,9 +7,10 @@
   },
   "navigation": {
     "routes": {
-      "/": { "type": "page", "title": "Introduction", "filepath": "pages/introduction.md" },
+      "/": { "type": "openapi", "title": "API Reference", "filepath": "openapi.yaml", "singlePage": true },
+      "/introduction": { "type": "page", "title": "Introduction", "filepath": "pages/introduction.md" },
       "/quickstart": { "type": "page", "title": "Quickstart", "filepath": "pages/quickstart.md" },
-      "/authentication-guide": { "type": "page", "title": "Authentication guide", "filepath": "pages/authentication.md" }
+      "/authentication": { "type": "page", "title": "Authentication", "filepath": "pages/authentication.md" }
     }
   }
 }
