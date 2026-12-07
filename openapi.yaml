@@ -1,0 +1,163 @@
+openapi: 3.1.0
+info:
+  title: Tanmia POS API
+  version: 0.1.0
+  description: User registration, login, and password changes in the Tanmia POS backend revamp.
+servers:
+  - url: http://localhost:8185/api/pos
+    description: Local development
+tags:
+  - name: Authentication
+paths:
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [Authentication]
+      summary: Register a user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+        '409':
+          description: Username already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+  /auth/login:
+    post:
+      operationId: login
+      tags: [Authentication]
+      summary: Sign in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful. Use the JWT in `data.token` on protected routes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Username or password is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+        '401':
+          description: Invalid username or password.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+  /auth/change-password:
+    put:
+      operationId: changePassword
+      tags: [Authentication]
+      summary: Change a user's password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: Password changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordChangedResponse'
+        '400':
+          description: Username was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Role:
+      type: string
+      enum: [ADMIN, CASHIER]
+    RegisterRequest:
+      type: object
+      required: [name, username, password, role]
+      properties:
+        name: { type: string, example: Demo Cashier }
+        username: { type: string, example: cashier-demo }
+        password: { type: string, format: password }
+        role:
+          $ref: '#/components/schemas/Role'
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, example: cashier-demo }
+        password: { type: string, format: password }
+    ChangePasswordRequest:
+      type: object
+      required: [username, newPassword]
+      properties:
+        username: { type: string, example: cashier-demo }
+        newPassword: { type: string, format: password }
+    RegisterResponse:
+      type: object
+      required: [message, status, data]
+      properties:
+        message: { type: string, example: User registered successfully }
+        status: { type: boolean, const: true }
+        data:
+          type: object
+          required: [id, name, username, role]
+          properties:
+            id: { type: integer, format: int32, example: 1 }
+            name: { type: string, example: Demo Cashier }
+            username: { type: string, example: cashier-demo }
+            role:
+              $ref: '#/components/schemas/Role'
+    LoginResponse:
+      type: object
+      required: [message, status, data]
+      properties:
+        message: { type: string, example: Login successful }
+        status: { type: boolean, const: true }
+        data:
+          type: object
+          required: [token]
+          properties:
+            token: { type: string, description: Signed JWT access token. }
+    PasswordChangedResponse:
+      type: object
+      required: [message, status, data]
+      properties:
+        message: { type: string, example: Password changed successfully }
+        status: { type: boolean, const: true }
+        data: { type: 'null' }
+    FailureResponse:
+      type: object
+      required: [message, status, data]
+      properties:
+        message: { type: string, description: Reason the operation failed. }
+        status: { type: boolean, const: false }
+        data: { type: 'null' }

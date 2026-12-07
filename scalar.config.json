@@ -1,0 +1,16 @@
+{
+  "$schema": "https://registry.scalar.com/@scalar/schemas/config",
+  "scalar": "2.0.0",
+  "info": {
+    "title": "Tanmia POS API",
+    "description": "Developer documentation for the Tanmia POS backend revamp."
+  },
+  "navigation": {
+    "routes": {
+      "/": { "type": "page", "title": "Introduction", "filepath": "pages/introduction.md" },
+      "/quickstart": { "type": "page", "title": "Quickstart", "filepath": "pages/quickstart.md" },
+      "/authentication": { "type": "page", "title": "Authentication", "filepath": "pages/authentication.md" },
+      "/api": { "type": "openapi", "title": "API Reference", "filepath": "openapi.yaml", "singlePage": true }
+    }
+  }
+}
