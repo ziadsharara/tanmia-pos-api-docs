@@ -8,4 +8,4 @@ Authorization: Bearer <token>
 
 The backend verifies the token and obtains the user's authorities from their account. The token lifetime comes from `app.jwt.expiration` in milliseconds. Sign in again when the token expires.
 
-The three `/auth` operations in this draft use the current access rules. Check those rules before using these routes outside local development.
+Login is public. User registration and password resets require the ADMIN role. Fair Settings writes require ADMIN. ADMIN and CASHIER can read fair settings.

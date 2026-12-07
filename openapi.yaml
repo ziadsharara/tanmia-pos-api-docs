@@ -12,6 +12,7 @@ servers:
 tags:
   - name: Health
   - name: Authentication
+  - name: Fair Settings
 paths:
   /health.json:
     get:
@@ -38,7 +39,9 @@ paths:
       operationId: registerUser
       tags: [Authentication]
       summary: Register a user
-      security: []
+      description: Requires the ADMIN role.
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -100,7 +103,9 @@ paths:
       operationId: changePassword
       tags: [Authentication]
       summary: Change a user's password
-      security: []
+      description: Requires the ADMIN role.
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -120,13 +125,407 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FailureResponse'
+  /settings/reference-data/country:
+    get:
+      operationId: listCountries
+      tags: [Fair Settings]
+      summary: List countries
+      description: |
+        Requires the ADMIN or CASHIER role.
+
+        Returns the complete country catalog. Use each record’s `id` when creating a fair.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, status, data]
+                properties:
+                  message: { type: string, const: successful.country.fetch }
+                  status: { type: boolean, const: true }
+                  data:
+                    $ref: '#/components/schemas/CountryList'
+        '401':
+          $ref: '#/components/responses/SettingsUnauthenticated'
+        '403':
+          $ref: '#/components/responses/SettingsForbidden'
+    post:
+      operationId: createCountry
+      tags: [Fair Settings]
+      summary: Create a country
+      description: |
+        Requires the ADMIN role.
+
+        Creates a country from its name and returns the updated country catalog.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCountryRequest'
+      responses:
+        '201':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, status, data]
+                properties:
+                  message: { type: string, const: successful.country.creation }
+                  status: { type: boolean, const: true }
+                  data:
+                    $ref: '#/components/schemas/CountryList'
+        '409':
+          description: A country with that name already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+              example: { message: elready.exist.country, status: false, data: null }
+        '401':
+          $ref: '#/components/responses/SettingsUnauthenticated'
+        '403':
+          $ref: '#/components/responses/SettingsForbidden'
+  /settings/reference-data/country/{id}:
+    parameters:
+      - $ref: '#/components/parameters/SettingsId'
+    delete:
+      operationId: deleteCountry
+      tags: [Fair Settings]
+      summary: Delete a country
+      description: |
+        Requires the ADMIN role.
+
+        Removes the country identified by `id`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, status, data]
+                properties:
+                  message: { type: string, const: successful.country.deletion }
+                  status: { type: boolean, const: true }
+                  data: { type: 'null' }
+        '400':
+          description: Country ID was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+              example: { message: invalid.request.input, status: false, data: null }
+        '401':
+          $ref: '#/components/responses/SettingsUnauthenticated'
+        '403':
+          $ref: '#/components/responses/SettingsForbidden'
+  /settings/reference-data/currency:
+    get:
+      operationId: listCurrencies
+      tags: [Fair Settings]
+      summary: List currencies
+      description: |
+        Requires the ADMIN or CASHIER role.
+
+        Returns the complete currency catalog. Use record IDs to select currencies for a fair.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, status, data]
+                properties:
+                  message: { type: string, const: successful.currency.fetch }
+                  status: { type: boolean, const: true }
+                  data:
+                    $ref: '#/components/schemas/CurrencyList'
+        '401':
+          $ref: '#/components/responses/SettingsUnauthenticated'
+        '403':
+          $ref: '#/components/responses/SettingsForbidden'
+    post:
+      operationId: createCurrency
+      tags: [Fair Settings]
+      summary: Create a currency
+      description: |
+        Requires the ADMIN role.
+
+        Creates a currency from its name and returns the updated currency catalog.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCurrencyRequest'
+      responses:
+        '201':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, status, data]
+                properties:
+                  message: { type: string, const: successful.currency.creation }
+                  status: { type: boolean, const: true }
+                  data:
+                    $ref: '#/components/schemas/CurrencyList'
+        '409':
+          description: A currency with that name already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+              example: { message: already.exist.currency, status: false, data: null }
+        '401':
+          $ref: '#/components/responses/SettingsUnauthenticated'
+        '403':
+          $ref: '#/components/responses/SettingsForbidden'
+  /settings/reference-data/currency/{id}:
+    parameters:
+      - $ref: '#/components/parameters/SettingsId'
+    delete:
+      operationId: deleteCurrency
+      tags: [Fair Settings]
+      summary: Delete a currency
+      description: |
+        Requires the ADMIN role.
+
+        Removes the currency identified by `id`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, status, data]
+                properties:
+                  message: { type: string, const: successful.currency.deletion }
+                  status: { type: boolean, const: true }
+                  data: { type: 'null' }
+        '400':
+          description: Currency ID was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+              example: { message: invalid.input, status: false, data: null }
+        '401':
+          $ref: '#/components/responses/SettingsUnauthenticated'
+        '403':
+          $ref: '#/components/responses/SettingsForbidden'
+  /settings/fair:
+    get:
+      operationId: listFairs
+      tags: [Fair Settings]
+      summary: List fairs
+      description: |
+        Requires the ADMIN or CASHIER role.
+
+        Returns fair IDs, names, country IDs, and creation timestamps. Use the fair ID to load its details.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, status, data]
+                properties:
+                  message: { type: string, const: successful.fairs.fetch }
+                  status: { type: boolean, const: true }
+                  data:
+                    $ref: '#/components/schemas/FairList'
+        '401':
+          $ref: '#/components/responses/SettingsUnauthenticated'
+        '403':
+          $ref: '#/components/responses/SettingsForbidden'
+    post:
+      operationId: createFair
+      tags: [Fair Settings]
+      summary: Create a fair
+      description: |
+        Requires the ADMIN role.
+
+        Saves one country for the fair and creates a fair-currency row for each submitted currency ID. The response returns the country and currency names. Use List fairs to get the new fair ID.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFairRequest'
+      responses:
+        '201':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, status, data]
+                properties:
+                  message: { type: string, const: successful.fair.creation }
+                  status: { type: boolean, const: true }
+                  data:
+                    $ref: '#/components/schemas/FairDetails'
+        '409':
+          description: A fair with that name already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+              example: { message: already.exist.fair, status: false, data: null }
+        '401':
+          $ref: '#/components/responses/SettingsUnauthenticated'
+        '403':
+          $ref: '#/components/responses/SettingsForbidden'
+  /settings/fair/{id}:
+    parameters:
+      - $ref: '#/components/parameters/SettingsId'
+    get:
+      operationId: getFair
+      tags: [Fair Settings]
+      summary: Get fair details
+      description: |
+        Requires the ADMIN or CASHIER role.
+
+        Returns the fair name, country name, and names of the associated currencies.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, status, data]
+                properties:
+                  message: { type: string, const: successful.fair.fetch }
+                  status: { type: boolean, const: true }
+                  data:
+                    $ref: '#/components/schemas/FairDetails'
+        '400':
+          description: Fair ID was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+              example: { message: invalid.input, status: false, data: null }
+        '401':
+          $ref: '#/components/responses/SettingsUnauthenticated'
+        '403':
+          $ref: '#/components/responses/SettingsForbidden'
 components:
+  parameters:
+    SettingsId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, format: int32 }
+  responses:
+    SettingsUnauthenticated:
+      description: The bearer token is missing, invalid, or expired.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FailureResponse'
+    SettingsForbidden:
+      description: The authenticated account does not have a required role.
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    CountryList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Country'
+    CurrencyList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Currency'
+    FairList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Fair'
+    CreateCountryRequest:
+      type: object
+      required: [countryName]
+      properties:
+        countryName: { type: string, example: Egypt }
+    CreateCurrencyRequest:
+      type: object
+      required: [currencyName]
+      properties:
+        currencyName: { type: string, example: Egyptian pound }
+    CreateFairRequest:
+      type: object
+      required: [fairName, countryId, currencies]
+      properties:
+        fairName: { type: string, example: Cairo International Book Fair }
+        countryId: { type: integer, format: int32, example: 1 }
+        currencies:
+          type: array
+          description: Currency IDs chosen for the fair.
+          items: { type: integer, format: int32 }
+          example: [1, 2]
+    Country:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id: { type: integer, format: int32, example: 1 }
+        name: { type: string, example: Egypt }
+        createdAt: { type: string, format: date-time }
+    Currency:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id: { type: integer, format: int32, example: 1 }
+        name: { type: string, example: Egyptian pound }
+        createdAt: { type: string, format: date-time }
+    Fair:
+      type: object
+      required: [id, name, countryId, createdAt]
+      properties:
+        id: { type: integer, format: int32, example: 1 }
+        name: { type: string, example: Cairo International Book Fair }
+        countryId: { type: integer, format: int32, example: 1 }
+        createdAt: { type: string, format: date-time }
+    FairDetails:
+      type: object
+      required: [fairName, countryName, currencies]
+      properties:
+        fairName: { type: string, example: Cairo International Book Fair }
+        countryName: { type: string, example: Egypt }
+        currencies:
+          type: array
+          description: Names of the currencies associated with the fair.
+          items: { type: string }
+          example: ['Egyptian pound', 'US dollar']
     Role:
       type: string
       enum: [ADMIN, CASHIER]
