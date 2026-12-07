@@ -14,6 +14,10 @@ for (const [route, entry] of routes) {
     const current = path === route ? ' aria-current="page"' : '';
     return `<a href="${href}"${current}>${page.title}</a>`;
   }).join('\n');
+  const header = entry.type === 'openapi' ? '' : `<header class="site-header">
+    <a class="site-title" href="${base}">${config.info.title}</a>
+    <nav aria-label="Documentation">${navigation}</nav>
+  </header>`;
 
   let content;
   if (entry.type === 'openapi') {
@@ -43,10 +47,7 @@ for (const [route, entry] of routes) {
   <link rel="stylesheet" href="${base}styles.css">
 </head>
 <body>
-  <header class="site-header">
-    <a class="site-title" href="${base}">${config.info.title}</a>
-    <nav aria-label="Documentation">${navigation}</nav>
-  </header>
+  ${header}
   ${content}
 </body>
 </html>
