@@ -13,6 +13,8 @@ tags:
   - name: Health
   - name: Authentication
   - name: Fair Settings
+  - name: Books
+  - name: Book Excel
 paths:
   /health.json:
     get:
@@ -438,14 +440,326 @@ paths:
           $ref: '#/components/responses/SettingsUnauthenticated'
         '403':
           $ref: '#/components/responses/SettingsForbidden'
+    delete:
+      operationId: deleteFair
+      tags: [Fair Settings]
+      summary: Delete a fair
+      description: |
+        Requires ADMIN and the current password of the account identified by the JWT.
+        Deletes this fair's prices, stock, and currency links in one transaction, then deletes the fair.
+        Shared catalog books, countries, and currencies remain available to other fairs.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, format: password, writeOnly: true }
+      responses:
+        '200':
+          description: Fair deleted. Message code is `successful.fair.deletion`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookOperationResponse' }
+        '401': { $ref: '#/components/responses/SettingsUnauthenticated' }
+        '403':
+          description: ADMIN access required or the supplied password is incorrect.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FailureResponse' }
+              example: { message: fair.delete.invalid.password, status: false, data: null }
+        '404': { $ref: '#/components/responses/BookNotFound' }
+  /books:
+    parameters:
+      - $ref: '#/components/parameters/BookFairId'
+    get:
+      operationId: listBooks
+      tags: [Books]
+      summary: Browse and search books
+      description: |
+        Requires ADMIN or CASHIER. Searches title or ISBN within the selected fair.
+        Returns one row per book, with available quantity and prices keyed by currency ID.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string, default: '' }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, default: 25 }
+      responses:
+        '200':
+          description: A page of books.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/BookOperationResponse'
+                  - properties:
+                      data: { $ref: '#/components/schemas/BookCatalogPage' }
+        '400': { $ref: '#/components/responses/BookBadRequest' }
+        '401': { $ref: '#/components/responses/SettingsUnauthenticated' }
+        '403': { $ref: '#/components/responses/SettingsForbidden' }
+    post:
+      operationId: createBook
+      tags: [Books]
+      summary: Add a book to a fair
+      description: |
+        Requires ADMIN. Creates the catalog entry when the ISBN is new and opens stock for the selected fair.
+        If the ISBN already belongs to a book in another fair, reuses its catalog metadata.
+        Existing stock for the same ISBN and fair returns `409`. Prices for the fair's currencies are optional.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/BookStockAndPrices'
+                - type: object
+                  required: [isbn, name, author, quantity]
+                  properties:
+                    isbn: { type: string, example: '9786338281143' }
+                    name: { type: string, example: تقرير عن بوسي كات }
+                    author: { type: string, example: محمد عبد الجواد }
+      responses:
+        '201':
+          description: Book added. `data.id` contains the catalog book ID.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/BookOperationResponse'
+                  - properties:
+                      data:
+                        type: object
+                        required: [id]
+                        properties:
+                          id: { type: integer, format: int64 }
+        '400': { $ref: '#/components/responses/BookBadRequest' }
+        '401': { $ref: '#/components/responses/SettingsUnauthenticated' }
+        '403': { $ref: '#/components/responses/SettingsForbidden' }
+        '404': { $ref: '#/components/responses/BookNotFound' }
+        '409':
+          description: The book is already registered in this fair.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FailureResponse' }
+              example: { message: books.book.already.exists, status: false, data: null }
+  /books/lookup:
+    post:
+      operationId: lookupBooks
+      tags: [Books]
+      summary: Look up books by ID
+      description: Requires ADMIN or CASHIER. Refreshes prices and available quantities for requested IDs in the selected fair. IDs without stock records in that fair are omitted.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BookFairId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: array, items: { type: integer, format: int64 } }
+            example: [12, 18]
+      responses:
+        '200':
+          description: The matching books, including any with zero available quantity.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/BookOperationResponse'
+                  - properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/BookCatalogRow' }
+        '401': { $ref: '#/components/responses/SettingsUnauthenticated' }
+        '403': { $ref: '#/components/responses/SettingsForbidden' }
+  /books/{bookId}:
+    parameters:
+      - $ref: '#/components/parameters/BookFairId'
+      - name: bookId
+        in: path
+        required: true
+        schema: { type: integer, format: int64 }
+    put:
+      operationId: updateBook
+      tags: [Books]
+      summary: Update a book's stock or prices
+      description: |
+        Requires ADMIN. Quantity is the new available quantity. Updates only the supplied currency prices.
+        The ISBN, title, author, and sold quantity remain unchanged.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookStockAndPrices' }
+      responses:
+        '200': { $ref: '#/components/responses/BookOperationSuccess' }
+        '400': { $ref: '#/components/responses/BookBadRequest' }
+        '401': { $ref: '#/components/responses/SettingsUnauthenticated' }
+        '403': { $ref: '#/components/responses/SettingsForbidden' }
+        '404': { $ref: '#/components/responses/BookNotFound' }
+    delete:
+      operationId: deleteBookFromFair
+      tags: [Books]
+      summary: Remove a book from a fair
+      description: Requires ADMIN. Removes the selected fair's stock and prices while preserving the shared catalog entry and any records in other fairs.
+      security:
+        - bearerAuth: []
+      responses:
+        '200': { $ref: '#/components/responses/BookOperationSuccess' }
+        '401': { $ref: '#/components/responses/SettingsUnauthenticated' }
+        '403': { $ref: '#/components/responses/SettingsForbidden' }
+        '404': { $ref: '#/components/responses/BookNotFound' }
+  /books/excel/template:
+    get:
+      operationId: downloadBookTemplate
+      tags: [Book Excel]
+      summary: Download the fair's book template
+      description: Requires ADMIN. The header includes the fixed book columns and the exact currency names configured for this fair.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BookFairId'
+      responses:
+        '200':
+          description: Excel template.
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: 'attachment; filename="books-template.xlsx"' }
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {}
+        '401': { $ref: '#/components/responses/SettingsUnauthenticated' }
+        '403': { $ref: '#/components/responses/SettingsForbidden' }
+        '404': { $ref: '#/components/responses/BookNotFound' }
+  /books/excel/preview:
+    post:
+      operationId: previewBookWorkbook
+      tags: [Book Excel]
+      summary: Preview a book workbook
+      description: |
+        Requires ADMIN. Validates the entire spreadsheet and returns counts, a sample of up to 20 rows,
+        row errors, and the currency mapped to each price column. Preview does not save any books.
+        Use `data.canImport` to determine whether confirmation is available.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BookFairId'
+      requestBody:
+        $ref: '#/components/requestBodies/BookWorkbook'
+      responses:
+        '200':
+          description: Preview with validation results.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/BookOperationResponse'
+                  - properties:
+                      data: { $ref: '#/components/schemas/BookImportPreview' }
+        '400': { $ref: '#/components/responses/BookBadRequest' }
+        '401': { $ref: '#/components/responses/SettingsUnauthenticated' }
+        '403': { $ref: '#/components/responses/SettingsForbidden' }
+        '404': { $ref: '#/components/responses/BookNotFound' }
+  /books/excel/import:
+    post:
+      operationId: importBookWorkbook
+      tags: [Book Excel]
+      summary: Import books from a workbook
+      description: |
+        Requires ADMIN. Submit the same workbook from preview. The server validates all rows before writing.
+        An existing ISBN can update the fair's stock and filled prices. Workbook quantity means total copies
+        including copies already sold. Blank price cells preserve existing prices. Row errors prevent the import.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BookFairId'
+      requestBody:
+        $ref: '#/components/requestBodies/BookWorkbook'
+      responses:
+        '200':
+          description: Workbook imported. `data.imported` contains the number of saved rows.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/BookOperationResponse'
+                  - properties:
+                      data:
+                        type: object
+                        required: [imported]
+                        properties:
+                          imported: { type: integer, minimum: 1 }
+        '400':
+          description: Workbook or rows are invalid. Row validation failures include the same counts and row errors as preview.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/BookFailureResponse'
+                  - properties:
+                      data:
+                        oneOf:
+                          - $ref: '#/components/schemas/BookImportPreview'
+                          - type: [string, integer, 'null']
+        '401': { $ref: '#/components/responses/SettingsUnauthenticated' }
+        '403': { $ref: '#/components/responses/SettingsForbidden' }
+        '404': { $ref: '#/components/responses/BookNotFound' }
+
 components:
   parameters:
+    BookFairId:
+      name: fairId
+      in: query
+      required: true
+      schema: { type: integer, format: int32 }
     SettingsId:
       name: id
       in: path
       required: true
       schema: { type: integer, format: int32 }
+  requestBodies:
+    BookWorkbook:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [file]
+            properties:
+              file: { type: string, format: binary }
+          encoding:
+            file:
+              contentType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
   responses:
+    BookOperationSuccess:
+      description: Operation completed successfully.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/BookOperationResponse' }
+    BookBadRequest:
+      description: Invalid request, pagination, workbook, quantity, or price.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/BookFailureResponse' }
+    BookNotFound:
+      description: The requested fair or the book's stock in that fair was not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/FailureResponse' }
     SettingsUnauthenticated:
       description: The bearer token is missing, invalid, or expired.
       content:
@@ -460,6 +774,90 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    BookOperationResponse:
+      type: object
+      required: [message, status, data]
+      properties:
+        message: { type: string }
+        status: { type: boolean, const: true }
+        data: {}
+    BookFailureResponse:
+      type: object
+      required: [message, status, data]
+      properties:
+        message: { type: string }
+        status: { type: boolean, const: false }
+        data: {}
+    BookPrices:
+      type: object
+      description: Prices keyed by the string representation of the currency ID.
+      additionalProperties: { type: number, minimum: 0 }
+      example: { '3': 110, '7': 22 }
+    BookStockAndPrices:
+      type: object
+      properties:
+        quantity: { type: integer, minimum: 0 }
+        prices: { $ref: '#/components/schemas/BookPrices' }
+    BookCatalogRow:
+      type: object
+      required: [id, code, name, author, quantity, prices]
+      properties:
+        id: { type: integer, format: int64 }
+        code: { type: string, description: ISBN }
+        name: { type: string }
+        author: { type: string }
+        quantity: { type: integer, description: Available copies in the selected fair. }
+        prices: { $ref: '#/components/schemas/BookPrices' }
+    BookCatalogPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages, hasNext]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/BookCatalogRow' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+        hasNext: { type: boolean }
+    BookImportPreview:
+      type: object
+      required: [totalRows, validRows, invalidRows, canImport, rows, errors, currencyColumns]
+      properties:
+        totalRows: { type: integer }
+        validRows: { type: integer }
+        invalidRows: { type: integer }
+        canImport: { type: boolean }
+        rows:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [row, values]
+            properties:
+              row: { type: integer, description: One-based Excel row number. }
+              values:
+                type: object
+                additionalProperties: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [row, isbn, message]
+            properties:
+              row: { type: integer }
+              isbn: { type: string }
+              message: { type: string }
+        currencyColumns:
+          type: array
+          items:
+            type: object
+            required: [column, header, currencyId, currencyName]
+            properties:
+              column: { type: integer, description: One-based Excel column position. }
+              header: { type: string }
+              currencyId: { type: integer }
+              currencyName: { type: string }
     CountryList:
       type: array
       items:
