@@ -26,8 +26,9 @@ for (const [route, entry] of routes) {
 <script>
   Scalar.createApiReference('#reference', {
     url: ${JSON.stringify(`${base}${entry.filepath}`)},
-    defaultOpenAllTags: true,
-    expandAllModelSections: true,
+    defaultOpenAllTags: false,
+    defaultOpenFirstTag: false,
+    expandAllModelSections: false,
     hideTestRequestButton: true,
     agent: { disabled: true }
   });
